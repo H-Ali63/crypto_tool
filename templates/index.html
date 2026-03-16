@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CryptoVault – Encryption & Decryption Tool</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+/* ── CSS Variables ─────────────────────────────────────── */
+:root{
+  --bg:       #080c10;
+  --panel:    #0d1117;
+  --border:   #1a2332;
+  --accent:   #00d4aa;
+  --accent2:  #0088ff;
+  --danger:   #ff4466;
+  --warn:     #ffaa00;
+  --text:     #c8d8e8;
+  --muted:    #4a6080;
+  --success:  #00e676;
+  --mono:     'Share Tech Mono', monospace;
+  --sans:     'Syne', sans-serif;
+  --radius:   6px;
+  --glow:     0 0 20px rgba(0,212,170,.18);
+}
+
+/* ── Reset ─────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+
+/* ── Grid noise texture ─────────────────────────────────── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:
+    repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(0,212,170,.03) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(0,212,170,.03) 40px);
+  pointer-events:none;z-index:0;
+}
+
+/* ── Layout ─────────────────────────────────────────────── */
+#app{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh}
+
+/* ── Header ─────────────────────────────────────────────── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 32px;border-bottom:1px solid var(--border);
+  background:rgba(8,12,16,.9);backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:100;
+}
+.logo{font-family:var(--sans);font-size:1.4rem;font-weight:800;letter-spacing:-.02em}
+.logo span{color:var(--accent)}
+.logo sub{font-size:.55rem;color:var(--muted);font-weight:400;vertical-align:super;margin-left:4px}
+nav{display:flex;gap:8px}
+.nav-btn{
+  font-family:var(--mono);font-size:.75rem;padding:6px 16px;
+  background:transparent;border:1px solid var(--border);color:var(--muted);
+  cursor:pointer;border-radius:var(--radius);transition:all .2s;letter-spacing:.05em;
+}
+.nav-btn:hover{border-color:var(--accent);color:var(--accent)}
+.nav-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,170,.08)}
+#logout-btn{display:none;border-color:var(--danger);color:var(--danger)}
+#logout-btn:hover{background:rgba(255,68,102,.1)}
+.user-badge{
+  font-family:var(--mono);font-size:.7rem;color:var(--accent);
+  border:1px solid rgba(0,212,170,.3);padding:4px 12px;border-radius:20px;
+  display:none;
+}
+
+/* ── Auth Screen ─────────────────────────────────────────── */
+#auth-screen{
+  display:flex;align-items:center;justify-content:center;
+  flex:1;padding:40px 20px;
+}
+.auth-card{
+  width:100%;max-width:440px;
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:12px;padding:40px;
+  box-shadow:var(--glow);
+}
+.auth-card h2{font-size:1.6rem;font-weight:800;margin-bottom:4px}
+.auth-card h2 span{color:var(--accent)}
+.auth-card p{color:var(--muted);font-size:.85rem;margin-bottom:32px;font-family:var(--mono)}
+.tabs{display:flex;gap:0;margin-bottom:28px;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.tab{
+  flex:1;padding:10px;text-align:center;cursor:pointer;font-family:var(--mono);
+  font-size:.78rem;letter-spacing:.05em;transition:all .2s;background:transparent;
+  border:none;color:var(--muted);
+}
+.tab.active{background:rgba(0,212,170,.12);color:var(--accent)}
+
+/* ── Form elements ───────────────────────────────────────── */
+.field{margin-bottom:18px}
+.field label{display:block;font-size:.72rem;font-family:var(--mono);color:var(--muted);
+  letter-spacing:.08em;margin-bottom:7px;text-transform:uppercase}
+.field input,.field select,.field textarea{
+  width:100%;padding:11px 14px;background:#0a0f16;
+  border:1px solid var(--border);border-radius:var(--radius);
+  color:var(--text);font-family:var(--mono);font-size:.88rem;
+  transition:border .2s;outline:none;
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.field textarea{resize:vertical;min-height:100px;line-height:1.6}
+.field select option{background:#0d1117}
+
+.btn{
+  width:100%;padding:12px;font-family:var(--sans);font-weight:700;
+  font-size:.9rem;letter-spacing:.04em;border:none;border-radius:var(--radius);
+  cursor:pointer;transition:all .2s;
+}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:#00ffcc;box-shadow:0 0 20px rgba(0,212,170,.4)}
+.btn-secondary{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.btn-secondary:hover{background:rgba(0,212,170,.08)}
+.btn-danger{background:transparent;border:1px solid var(--danger);color:var(--danger)}
+.btn-danger:hover{background:rgba(255,68,102,.1)}
+.btn-blue{background:var(--accent2);color:#fff}
+.btn-blue:hover{background:#33aaff}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+
+.msg{
+  padding:10px 14px;border-radius:var(--radius);font-family:var(--mono);
+  font-size:.8rem;margin-top:14px;display:none;
+}
+.msg.error{background:rgba(255,68,102,.1);border:1px solid rgba(255,68,102,.3);color:var(--danger)}
+.msg.success{background:rgba(0,230,118,.08);border:1px solid rgba(0,230,118,.3);color:var(--success)}
+.msg.info{background:rgba(0,136,255,.08);border:1px solid rgba(0,136,255,.3);color:var(--accent2)}
+
+/* ── Main Dashboard ──────────────────────────────────────── */
+#dashboard{display:none;flex:1;padding:32px}
+.dash-grid{display:grid;grid-template-columns:240px 1fr;gap:24px;max-width:1300px;margin:0 auto;width:100%}
+
+/* Sidebar */
+.sidebar{display:flex;flex-direction:column;gap:6px}
+.sidebar-section{font-family:var(--mono);font-size:.65rem;color:var(--muted);
+  letter-spacing:.12em;text-transform:uppercase;padding:12px 8px 6px;border-bottom:1px solid var(--border);margin-bottom:4px}
+.sidebar-btn{
+  display:flex;align-items:center;gap:10px;padding:10px 14px;
+  background:transparent;border:none;color:var(--muted);cursor:pointer;
+  border-radius:var(--radius);font-family:var(--sans);font-size:.85rem;
+  font-weight:600;transition:all .15s;text-align:left;width:100%;
+}
+.sidebar-btn .icon{font-size:1rem;width:22px;text-align:center}
+.sidebar-btn:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.sidebar-btn.active{background:rgba(0,212,170,.1);color:var(--accent);
+  border-left:2px solid var(--accent);padding-left:12px}
+
+/* Content panels */
+.panel-content{display:none}
+.panel-content.active{display:block}
+.panel-header{margin-bottom:28px}
+.panel-header h2{font-size:1.5rem;font-weight:800}
+.panel-header p{color:var(--muted);font-size:.85rem;font-family:var(--mono);margin-top:4px}
+
+/* Cards */
+.card{
+  background:var(--panel);border:1px solid var(--border);
+  border-radius:10px;padding:24px;margin-bottom:20px;
+}
+.card h3{font-size:1rem;font-weight:700;margin-bottom:18px;color:var(--text)}
+.card-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.card-row{grid-template-columns:1fr}}
+
+/* Result box */
+.result-box{
+  background:#060a0f;border:1px solid var(--border);border-radius:var(--radius);
+  padding:14px;font-family:var(--mono);font-size:.8rem;line-height:1.6;
+  word-break:break-all;color:var(--accent);min-height:60px;
+  max-height:200px;overflow-y:auto;display:none;
+  position:relative;
+}
+.result-box .copy-btn{
+  position:absolute;top:8px;right:8px;background:rgba(0,212,170,.15);
+  border:1px solid rgba(0,212,170,.3);color:var(--accent);
+  font-size:.7rem;padding:3px 10px;border-radius:4px;cursor:pointer;
+  font-family:var(--mono);
+}
+.result-box .copy-btn:hover{background:rgba(0,212,170,.3)}
+
+/* History table */
+.history-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.78rem}
+.history-table th{
+  text-align:left;padding:10px 14px;color:var(--muted);
+  border-bottom:1px solid var(--border);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;
+}
+.history-table td{padding:11px 14px;border-bottom:1px solid rgba(26,35,50,.6);color:var(--text)}
+.history-table tr:hover td{background:rgba(255,255,255,.02)}
+.badge{
+  display:inline-block;padding:2px 10px;border-radius:20px;font-size:.68rem;font-weight:600;
+}
+.badge-sym{background:rgba(0,212,170,.12);color:var(--accent);border:1px solid rgba(0,212,170,.25)}
+.badge-asym{background:rgba(0,136,255,.12);color:var(--accent2);border:1px solid rgba(0,136,255,.25)}
+.badge-hash{background:rgba(255,170,0,.12);color:var(--warn);border:1px solid rgba(255,170,0,.25)}
+.badge-file{background:rgba(128,0,255,.12);color:#aa66ff;border:1px solid rgba(128,0,255,.25)}
+
+/* Stats cards */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:10px;
+  padding:20px;text-align:center;
+}
+.stat-num{font-size:2.2rem;font-weight:800;font-family:var(--mono);color:var(--accent)}
+.stat-label{font-size:.72rem;color:var(--muted);font-family:var(--mono);
+  letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
+
+/* Algorithm selector pills */
+.algo-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.algo-pill{
+  padding:6px 14px;border:1px solid var(--border);border-radius:20px;
+  font-family:var(--mono);font-size:.75rem;cursor:pointer;transition:all .2s;
+  background:transparent;color:var(--muted);
+}
+.algo-pill:hover{border-color:var(--accent);color:var(--accent)}
+.algo-pill.selected{background:rgba(0,212,170,.12);border-color:var(--accent);color:var(--accent)}
+
+/* Key list */
+.key-list{display:flex;flex-direction:column;gap:10px}
+.key-item{
+  display:flex;align-items:center;justify-content:space-between;
+  background:#060a0f;border:1px solid var(--border);border-radius:var(--radius);
+  padding:12px 16px;
+}
+.key-item-info{}
+.key-item-name{font-weight:700;font-size:.88rem}
+.key-item-meta{font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-top:3px}
+.key-item-id{font-family:var(--mono);font-size:.72rem;color:var(--accent);
+  background:rgba(0,212,170,.08);padding:3px 10px;border-radius:20px;}
+
+/* Animated scan line */
+@keyframes scan{0%{top:0}100%{top:100%}}
+.scan-line{
+  position:fixed;left:0;width:100%;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(0,212,170,.15),transparent);
+  animation:scan 6s linear infinite;pointer-events:none;z-index:0;
+}
+
+/* Loading spinner */
+.spinner{
+  display:inline-block;width:16px;height:16px;border:2px solid rgba(0,212,170,.2);
+  border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite;
+  margin-right:8px;vertical-align:middle;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Responsive */
+@media(max-width:768px){
+  .dash-grid{grid-template-columns:1fr}
+  .sidebar{flex-direction:row;flex-wrap:wrap}
+  .sidebar-section{display:none}
+  header{padding:14px 18px}
+  #dashboard{padding:18px}
+}
+</style>
+</head>
+<body>
+<div class="scan-line"></div>
+<div id="app">
+
+<!-- ── HEADER ──────────────────────────────────────────── -->
+<header>
+  <div class="logo">Crypto<span>Vault</span><sub>v1.0</sub></div>
+  <nav>
+    <span class="user-badge" id="user-badge">●&nbsp;&nbsp;<span id="username-display"></span></span>
+    <button class="nav-btn" id="logout-btn" onclick="logout()">LOGOUT</button>
+  </nav>
+</header>
+
+<!-- ── AUTH SCREEN ────────────────────────────────────── -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <h2>Secure <span>Access</span></h2>
+    <p>// military-grade cryptographic operations</p>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('login')">LOGIN</button>
+      <button class="tab" onclick="switchTab('register')">REGISTER</button>
+    </div>
+
+    <!-- Login -->
+    <div id="login-form">
+      <div class="field"><label>Username</label>
+        <input type="text" id="login-user" placeholder="enter username" autocomplete="username"/>
+      </div>
+      <div class="field"><label>Password</label>
+        <input type="password" id="login-pass" placeholder="enter password" autocomplete="current-password"/>
+      </div>
+      <button class="btn btn-primary" onclick="doLogin()">ACCESS SYSTEM</button>
+      <div class="msg" id="login-msg"></div>
+    </div>
+
+    <!-- Register -->
+    <div id="register-form" style="display:none">
+      <div class="field"><label>Username</label>
+        <input type="text" id="reg-user" placeholder="choose username"/>
+      </div>
+      <div class="field"><label>Email</label>
+        <input type="email" id="reg-email" placeholder="your@email.com"/>
+      </div>
+      <div class="field"><label>Password</label>
+        <input type="password" id="reg-pass" placeholder="min 6 characters"/>
+      </div>
+      <button class="btn btn-primary" onclick="doRegister()">CREATE ACCOUNT</button>
+      <div class="msg" id="reg-msg"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── DASHBOARD ──────────────────────────────────────── -->
+<div id="dashboard">
+  <div class="dash-grid">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-section">Operations</div>
+      <button class="sidebar-btn active" onclick="showPanel('overview')">
+        <span class="icon">◈</span> Overview
+      </button>
+      <button class="sidebar-btn" onclick="showPanel('encrypt')">
+        <span class="icon">⬡</span> Encrypt Text
+      </button>
+      <button class="sidebar-btn" onclick="showPanel('decrypt')">
+        <span class="icon">◉</span> Decrypt Text
+      </button>
+      <button class="sidebar-btn" onclick="showPanel('file-enc')">
+        <span class="icon">◫</span> Encrypt File
+      </button>
+      <button class="sidebar-btn" onclick="showPanel('file-dec')">
+        <span class="icon">◪</span> Decrypt File
+      </button>
+      <div class="sidebar-section" style="margin-top:8px">Management</div>
+      <button class="sidebar-btn" onclick="showPanel('keys')">
+        <span class="icon">⬣</span> Key Manager
+      </button>
+      <button class="sidebar-btn" onclick="showPanel('history')">
+        <span class="icon">≡</span> History
+      </button>
+    </aside>
+
+    <!-- Main Content -->
+    <main>
+
+      <!-- OVERVIEW -->
+      <div class="panel-content active" id="panel-overview">
+        <div class="panel-header">
+          <h2>System Overview</h2>
+          <p>// cryptographic operations dashboard</p>
+        </div>
+        <div class="stats-row" id="stats-row">
+          <div class="stat-card"><div class="stat-num" id="stat-records">—</div><div class="stat-label">Encrypted Records</div></div>
+          <div class="stat-card"><div class="stat-num" id="stat-keys">—</div><div class="stat-label">Stored Keys</div></div>
+          <div class="stat-card"><div class="stat-num">5</div><div class="stat-label">Algorithms</div></div>
+          <div class="stat-card"><div class="stat-num" style="color:var(--success)">✓</div><div class="stat-label">System Secure</div></div>
+        </div>
+        <div class="card">
+          <h3>Supported Algorithms</h3>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+            <div style="padding:14px;background:#060a0f;border-radius:6px;border:1px solid var(--border)">
+              <div style="color:var(--accent);font-weight:700;font-size:.85rem">AES-128 / 192 / 256</div>
+              <div style="color:var(--muted);font-size:.75rem;font-family:var(--mono);margin-top:4px">Symmetric · CBC Mode</div>
+            </div>
+            <div style="padding:14px;background:#060a0f;border-radius:6px;border:1px solid var(--border)">
+              <div style="color:var(--accent2);font-weight:700;font-size:.85rem">RSA-2048</div>
+              <div style="color:var(--muted);font-size:.75rem;font-family:var(--mono);margin-top:4px">Asymmetric · OAEP</div>
+            </div>
+            <div style="padding:14px;background:#060a0f;border-radius:6px;border:1px solid var(--border)">
+              <div style="color:var(--warn);font-weight:700;font-size:.85rem">DES</div>
+              <div style="color:var(--muted);font-size:.75rem;font-family:var(--mono);margin-top:4px">Symmetric · CBC Mode</div>
+            </div>
+            <div style="padding:14px;background:#060a0f;border-radius:6px;border:1px solid var(--border)">
+              <div style="color:#aa66ff;font-weight:700;font-size:.85rem">SHA-256</div>
+              <div style="color:var(--muted);font-size:.75rem;font-family:var(--mono);margin-top:4px">One-way Hash</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Recent Activity</h3>
+          <div id="overview-history">
+            <div style="color:var(--muted);font-family:var(--mono);font-size:.8rem;padding:20px 0;text-align:center">Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENCRYPT TEXT -->
+      <div class="panel-content" id="panel-encrypt">
+        <div class="panel-header">
+          <h2>Encrypt Text</h2>
+          <p>// select algorithm → enter plaintext → encrypt</p>
+        </div>
+        <div class="card">
+          <h3>Algorithm</h3>
+          <div class="algo-pills" id="enc-algo-pills">
+            <button class="algo-pill selected" onclick="selectAlgo('enc','AES-256',this)">AES-256</button>
+            <button class="algo-pill" onclick="selectAlgo('enc','AES-192',this)">AES-192</button>
+            <button class="algo-pill" onclick="selectAlgo('enc','AES-128',this)">AES-128</button>
+            <button class="algo-pill" onclick="selectAlgo('enc','RSA-2048',this)">RSA-2048</button>
+            <button class="algo-pill" onclick="selectAlgo('enc','DES',this)">DES</button>
+            <button class="algo-pill" onclick="selectAlgo('enc','SHA-256',this)">SHA-256</button>
+          </div>
+          <div style="font-family:var(--mono);font-size:.72rem;color:var(--muted)" id="enc-algo-note">
+            AES-256 · Symmetric · 256-bit key · CBC mode
+          </div>
+        </div>
+        <div class="card">
+          <div class="field"><label>Label (optional)</label>
+            <input type="text" id="enc-label" placeholder="e.g. My secret message"/>
+          </div>
+          <div class="field"><label>Plaintext</label>
+            <textarea id="enc-plaintext" placeholder="Enter text to encrypt…"></textarea>
+          </div>
+          <div class="field"><label>Use Existing Key ID (optional)</label>
+            <input type="number" id="enc-key-id" placeholder="Leave blank to auto-generate"/>
+          </div>
+          <button class="btn btn-primary" onclick="doEncryptText()">⬡ ENCRYPT</button>
+          <div class="msg" id="enc-msg"></div>
+        </div>
+        <div class="card" id="enc-result-card" style="display:none">
+          <h3>Encrypted Output</h3>
+          <div style="margin-bottom:12px">
+            <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:4px">DATA ID</div>
+            <div style="font-family:var(--mono);font-size:.9rem;color:var(--accent)" id="enc-data-id">—</div>
+          </div>
+          <div style="margin-bottom:12px">
+            <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:4px">KEY ID</div>
+            <div style="font-family:var(--mono);font-size:.9rem;color:var(--accent)" id="enc-key-id-out">—</div>
+          </div>
+          <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:6px">CIPHERTEXT</div>
+          <div class="result-box" id="enc-ciphertext-box" style="display:block">
+            <button class="copy-btn" onclick="copyText('enc-ciphertext-box')">COPY</button>
+            <span id="enc-ciphertext-val"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DECRYPT TEXT -->
+      <div class="panel-content" id="panel-decrypt">
+        <div class="panel-header">
+          <h2>Decrypt Text</h2>
+          <p>// enter data ID → retrieve ciphertext → decrypt</p>
+        </div>
+        <div class="card">
+          <div class="field"><label>Data ID</label>
+            <input type="number" id="dec-data-id" placeholder="Enter Data ID from encryption result"/>
+          </div>
+          <button class="btn btn-primary" onclick="doDecryptText()">◉ DECRYPT</button>
+          <div class="msg" id="dec-msg"></div>
+        </div>
+        <div class="card" id="dec-result-card" style="display:none">
+          <h3>Decrypted Output</h3>
+          <div style="font-family:var(--mono);font-size:.7rem;color:var(--muted);margin-bottom:6px">PLAINTEXT</div>
+          <div class="result-box" id="dec-plaintext-box" style="display:block;color:var(--success)">
+            <button class="copy-btn" onclick="copyText('dec-plaintext-box')">COPY</button>
+            <span id="dec-plaintext-val"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENCRYPT FILE -->
+      <div class="panel-content" id="panel-file-enc">
+        <div class="panel-header">
+          <h2>Encrypt File</h2>
+          <p>// upload file → select algorithm → download encrypted</p>
+        </div>
+        <div class="card">
+          <h3>Algorithm</h3>
+          <div class="algo-pills">
+            <button class="algo-pill selected" onclick="selectAlgo('fenc','AES-256',this)">AES-256</button>
+            <button class="algo-pill" onclick="selectAlgo('fenc','AES-192',this)">AES-192</button>
+            <button class="algo-pill" onclick="selectAlgo('fenc','AES-128',this)">AES-128</button>
+            <button class="algo-pill" onclick="selectAlgo('fenc','RSA-2048',this)">RSA-2048 (Hybrid)</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="field"><label>Select File (max 16 MB)</label>
+            <input type="file" id="fenc-file" style="color:var(--text)"/>
+          </div>
+          <div class="field"><label>Label (optional)</label>
+            <input type="text" id="fenc-label" placeholder="e.g. sensitive_report.pdf"/>
+          </div>
+          <button class="btn btn-primary" onclick="doEncryptFile()">◫ ENCRYPT FILE</button>
+          <div class="msg" id="fenc-msg"></div>
+        </div>
+        <div class="card" id="fenc-result-card" style="display:none">
+          <h3>File Encrypted</h3>
+          <p style="font-family:var(--mono);font-size:.8rem;color:var(--muted);margin-bottom:12px">
+            Store the Data ID below to decrypt later.</p>
+          <div style="font-family:var(--mono);font-size:1rem;color:var(--accent)">
+            Data ID: <strong id="fenc-data-id">—</strong> &nbsp;|&nbsp; Key ID: <strong id="fenc-key-id">—</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- DECRYPT FILE -->
+      <div class="panel-content" id="panel-file-dec">
+        <div class="panel-header">
+          <h2>Decrypt File</h2>
+          <p>// enter data ID → download decrypted file</p>
+        </div>
+        <div class="card">
+          <div class="field"><label>Data ID</label>
+            <input type="number" id="fdec-data-id" placeholder="Enter Data ID from file encryption"/>
+          </div>
+          <button class="btn btn-primary" onclick="doDecryptFile()">◪ DECRYPT &amp; DOWNLOAD</button>
+          <div class="msg" id="fdec-msg"></div>
+        </div>
+      </div>
+
+      <!-- KEYS -->
+      <div class="panel-content" id="panel-keys">
+        <div class="panel-header">
+          <h2>Key Manager</h2>
+          <p>// generate and manage cryptographic keys</p>
+        </div>
+        <div class="card">
+          <h3>Generate New Key</h3>
+          <div class="card-row">
+            <div class="field"><label>Algorithm</label>
+              <select id="key-algo">
+                <option>AES-256</option>
+                <option>AES-192</option>
+                <option>AES-128</option>
+                <option>RSA-2048</option>
+                <option>DES</option>
+              </select>
+            </div>
+            <div class="field"><label>Key Name</label>
+              <input type="text" id="key-name" placeholder="e.g. Project Alpha Key"/>
+            </div>
+          </div>
+          <button class="btn btn-secondary" style="width:auto;padding:10px 28px" onclick="doGenerateKey()">⬣ GENERATE KEY</button>
+          <div class="msg" id="key-gen-msg"></div>
+        </div>
+        <div class="card">
+          <h3>Your Keys <button class="btn btn-secondary" style="width:auto;padding:6px 16px;font-size:.75rem;margin-left:12px" onclick="loadKeys()">REFRESH</button></h3>
+          <div class="key-list" id="key-list">
+            <div style="color:var(--muted);font-family:var(--mono);font-size:.8rem;padding:20px 0;text-align:center">Loading…</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="panel-content" id="panel-history">
+        <div class="panel-header">
+          <h2>Encryption History</h2>
+          <p>// all encrypted records associated with your account</p>
+        </div>
+        <div class="card" style="overflow-x:auto">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>ID</th><th>Label</th><th>Algorithm</th><th>Type</th><th>Key</th><th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+</div><!-- #app -->
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   STATE
+═══════════════════════════════════════════════════════════ */
+let token = localStorage.getItem('cv_token') || null;
+let currentUser = localStorage.getItem('cv_user') || null;
+
+const selectedAlgos = { enc: 'AES-256', fenc: 'AES-256' };
+
+const algoNotes = {
+  'AES-128':  'AES-128 · Symmetric · 128-bit key · CBC mode',
+  'AES-192':  'AES-192 · Symmetric · 192-bit key · CBC mode',
+  'AES-256':  'AES-256 · Symmetric · 256-bit key · CBC mode',
+  'RSA-2048': 'RSA-2048 · Asymmetric · 2048-bit key pair · OAEP',
+  'DES':      'DES · Symmetric · 64-bit key · Legacy, CBC mode',
+  'SHA-256':  'SHA-256 · One-way hash · Not reversible',
+};
+
+/* ═══════════════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', () => {
+  if (token && currentUser) enterDashboard(currentUser);
+});
+
+/* ═══════════════════════════════════════════════════════════
+   AUTH
+═══════════════════════════════════════════════════════════ */
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')));
+  document.getElementById('login-form').style.display    = tab==='login'?'block':'none';
+  document.getElementById('register-form').style.display = tab==='register'?'block':'none';
+}
+
+async function doRegister() {
+  const u = v('reg-user'), e = v('reg-email'), p = v('reg-pass');
+  if (!u||!e||!p) return showMsg('reg-msg','All fields required.','error');
+  showMsg('reg-msg','<span class="spinner"></span>Creating account…','info');
+  const r = await api('/api/auth/register','POST',{username:u,email:e,password:p});
+  if (r.error) return showMsg('reg-msg', r.error,'error');
+  showMsg('reg-msg','Account created! Please login.','success');
+  setTimeout(()=>switchTab('login'),1200);
+}
+
+async function doLogin() {
+  const u = v('login-user'), p = v('login-pass');
+  if (!u||!p) return showMsg('login-msg','Enter credentials.','error');
+  showMsg('login-msg','<span class="spinner"></span>Authenticating…','info');
+  const r = await api('/api/auth/login','POST',{username:u,password:p});
+  if (r.error) return showMsg('login-msg', r.error,'error');
+  token = r.access_token;
+  localStorage.setItem('cv_token', token);
+  localStorage.setItem('cv_user', r.user.username);
+  enterDashboard(r.user.username);
+}
+
+async function logout() {
+  await api('/api/auth/logout','POST',{});
+  token = null;
+  localStorage.removeItem('cv_token');
+  localStorage.removeItem('cv_user');
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('dashboard').style.display   = 'none';
+  document.getElementById('logout-btn').style.display  = 'none';
+  document.getElementById('user-badge').style.display  = 'none';
+}
+
+function enterDashboard(username) {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display   = 'flex';
+  document.getElementById('logout-btn').style.display  = 'inline-block';
+  document.getElementById('user-badge').style.display  = 'inline-block';
+  document.getElementById('username-display').textContent = username;
+  loadOverview(); loadKeys(); loadHistory();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PANELS
+═══════════════════════════════════════════════════════════ */
+function showPanel(id) {
+  document.querySelectorAll('.panel-content').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id==='history') loadHistory();
+  if (id==='keys') loadKeys();
+  if (id==='overview') loadOverview();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ALGO SELECTION
+═══════════════════════════════════════════════════════════ */
+function selectAlgo(prefix, algo, el) {
+  selectedAlgos[prefix] = algo;
+  el.closest('.algo-pills').querySelectorAll('.algo-pill').forEach(p=>p.classList.remove('selected'));
+  el.classList.add('selected');
+  const note = document.getElementById(prefix+'-algo-note');
+  if (note) note.textContent = algoNotes[algo]||algo;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ENCRYPT TEXT
+═══════════════════════════════════════════════════════════ */
+async function doEncryptText() {
+  const pt = v('enc-plaintext');
+  if (!pt) return showMsg('enc-msg','Plaintext is required.','error');
+  const kid = v('enc-key-id');
+  showMsg('enc-msg','<span class="spinner"></span>Encrypting…','info');
+  const body = { plaintext:pt, algorithm:selectedAlgos.enc, label:v('enc-label') };
+  if (kid) body.key_id = parseInt(kid);
+  const r = await api('/api/encrypt/text','POST',body);
+  if (r.error) return showMsg('enc-msg', r.error,'error');
+  showMsg('enc-msg','Encryption successful!','success');
+  const res = r.result;
+  document.getElementById('enc-data-id').textContent = res.data_id;
+  document.getElementById('enc-key-id-out').textContent = res.key_id;
+  document.getElementById('enc-ciphertext-val').textContent = res.ciphertext;
+  document.getElementById('enc-result-card').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DECRYPT TEXT
+═══════════════════════════════════════════════════════════ */
+async function doDecryptText() {
+  const did = v('dec-data-id');
+  if (!did) return showMsg('dec-msg','Data ID is required.','error');
+  showMsg('dec-msg','<span class="spinner"></span>Decrypting…','info');
+  const r = await api('/api/decrypt/text','POST',{data_id:parseInt(did)});
+  if (r.error) return showMsg('dec-msg', r.error,'error');
+  showMsg('dec-msg','Decryption successful!','success');
+  document.getElementById('dec-plaintext-val').textContent = r.result.plaintext;
+  document.getElementById('dec-result-card').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   ENCRYPT FILE
+═══════════════════════════════════════════════════════════ */
+async function doEncryptFile() {
+  const fileInput = document.getElementById('fenc-file');
+  if (!fileInput.files.length) return showMsg('fenc-msg','Select a file.','error');
+  const fd = new FormData();
+  fd.append('file', fileInput.files[0]);
+  fd.append('algorithm', selectedAlgos.fenc);
+  fd.append('label', v('fenc-label')||fileInput.files[0].name);
+  showMsg('fenc-msg','<span class="spinner"></span>Encrypting file…','info');
+  const r = await apiFd('/api/encrypt/file', fd);
+  if (r.error) return showMsg('fenc-msg', r.error,'error');
+  showMsg('fenc-msg','File encrypted!','success');
+  document.getElementById('fenc-data-id').textContent = r.result.data_id;
+  document.getElementById('fenc-key-id').textContent  = r.result.key_id;
+  document.getElementById('fenc-result-card').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   DECRYPT FILE
+═══════════════════════════════════════════════════════════ */
+async function doDecryptFile() {
+  const did = v('fdec-data-id');
+  if (!did) return showMsg('fdec-msg','Data ID is required.','error');
+  showMsg('fdec-msg','<span class="spinner"></span>Decrypting…','info');
+  const resp = await fetch('/api/decrypt/file',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},
+    body:JSON.stringify({data_id:parseInt(did)}),
+  });
+  if (!resp.ok) {
+    const e = await resp.json();
+    return showMsg('fdec-msg', e.error||'Decryption failed.','error');
+  }
+  const blob = await resp.blob();
+  const cd   = resp.headers.get('Content-Disposition')||'';
+  const fn   = cd.match(/filename="?([^"]+)"?/)?.[1]||'decrypted_file';
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download=fn; a.click();
+  URL.revokeObjectURL(url);
+  showMsg('fdec-msg','File downloaded!','success');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   KEY MANAGER
+═══════════════════════════════════════════════════════════ */
+async function doGenerateKey() {
+  const algo = document.getElementById('key-algo').value;
+  const name = v('key-name');
+  showMsg('key-gen-msg','<span class="spinner"></span>Generating…','info');
+  const r = await api('/api/keys/generate','POST',{algorithm:algo, key_name:name||undefined});
+  if (r.error) return showMsg('key-gen-msg', r.error,'error');
+  showMsg('key-gen-msg',`Key generated! ID: ${r.key.key_id}`,'success');
+  loadKeys();
+}
+
+async function loadKeys() {
+  const r = await api('/api/keys','GET');
+  const el = document.getElementById('key-list');
+  if (!r.keys||!r.keys.length) {
+    el.innerHTML='<div style="color:var(--muted);font-family:var(--mono);font-size:.8rem;padding:20px 0;text-align:center">No keys yet. Generate one above.</div>';
+    document.getElementById('stat-keys').textContent='0';
+    return;
+  }
+  document.getElementById('stat-keys').textContent = r.keys.length;
+  el.innerHTML = r.keys.map(k=>`
+    <div class="key-item">
+      <div class="key-item-info">
+        <div class="key-item-name">${esc(k.key_name||'Unnamed Key')}</div>
+        <div class="key-item-meta">${k.algorithm||k.key_type} · ${fmtDate(k.created_at)}</div>
+      </div>
+      <span class="key-item-id">#${k.key_id}</span>
+    </div>`).join('');
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HISTORY
+═══════════════════════════════════════════════════════════ */
+async function loadHistory() {
+  const r = await api('/api/data','GET');
+  const tb = document.getElementById('history-tbody');
+  if (!r.data||!r.data.length) {
+    tb.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px">No encrypted records yet.</td></tr>';
+    document.getElementById('stat-records').textContent='0';
+    return;
+  }
+  document.getElementById('stat-records').textContent = r.data.length;
+  tb.innerHTML = r.data.map(d=>`
+    <tr>
+      <td style="color:var(--accent)">#${d.data_id}</td>
+      <td>${esc(d.label||'—')}</td>
+      <td><span class="badge ${algoBadge(d.algorithm)}">${d.algorithm||'—'}</span></td>
+      <td><span class="badge ${d.data_type==='file'?'badge-file':'badge-sym'}">${d.data_type}</span></td>
+      <td style="color:var(--muted)">${d.key_name||'#'+d.key_id||'—'}</td>
+      <td style="color:var(--muted)">${fmtDate(d.created_at)}</td>
+    </tr>`).join('');
+}
+
+async function loadOverview() {
+  const [dr, kr] = await Promise.all([api('/api/data','GET'), api('/api/keys','GET')]);
+  document.getElementById('stat-records').textContent = dr.data?.length||0;
+  document.getElementById('stat-keys').textContent    = kr.keys?.length||0;
+  const recent = (dr.data||[]).slice(0,5);
+  document.getElementById('overview-history').innerHTML = recent.length
+    ? `<table class="history-table"><thead><tr><th>ID</th><th>Label</th><th>Algorithm</th><th>Type</th><th>Date</th></tr></thead><tbody>
+        ${recent.map(d=>`<tr>
+          <td style="color:var(--accent)">#${d.data_id}</td>
+          <td>${esc(d.label||'—')}</td>
+          <td><span class="badge ${algoBadge(d.algorithm)}">${d.algorithm||'—'}</span></td>
+          <td><span class="badge ${d.data_type==='file'?'badge-file':'badge-sym'}">${d.data_type}</span></td>
+          <td style="color:var(--muted)">${fmtDate(d.created_at)}</td>
+        </tr>`).join('')}
+      </tbody></table>`
+    : '<div style="color:var(--muted);font-family:var(--mono);font-size:.8rem;padding:20px 0;text-align:center">No activity yet.</div>';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════════════ */
+function algoBadge(a='') {
+  a=a.toUpperCase();
+  if (a.startsWith('AES')||a==='DES') return 'badge-sym';
+  if (a.startsWith('RSA'))            return 'badge-asym';
+  if (a==='SHA-256')                  return 'badge-hash';
+  return 'badge-sym';
+}
+function v(id){ return document.getElementById(id)?.value?.trim()||''; }
+function esc(s){ const d=document.createElement('div');d.textContent=s;return d.innerHTML; }
+function fmtDate(s){ if(!s)return'—'; try{return new Date(s).toLocaleString();}catch{return s;} }
+function showMsg(id, html, type) {
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.innerHTML=html; el.className='msg '+type; el.style.display='block';
+}
+function copyText(boxId) {
+  const el=document.getElementById(boxId);
+  const span=el.querySelector('span');
+  navigator.clipboard.writeText(span?.textContent||'');
+  const btn=el.querySelector('.copy-btn');
+  btn.textContent='COPIED!';
+  setTimeout(()=>btn.textContent='COPY',1500);
+}
+
+async function api(url, method='GET', body=null) {
+  const opts = { method, headers:{ 'Authorization':'Bearer '+(token||''), 'Content-Type':'application/json' } };
+  if (body && method!=='GET') opts.body = JSON.stringify(body);
+  try {
+    const r = await fetch(url, opts);
+    return await r.json();
+  } catch(e) { return {error:'Network error: '+e.message}; }
+}
+
+async function apiFd(url, fd) {
+  try {
+    const r = await fetch(url,{method:'POST',headers:{'Authorization':'Bearer '+(token||'')},body:fd});
+    return await r.json();
+  } catch(e) { return {error:'Network error: '+e.message}; }
+}
+</script>
+</body>
+</html>
